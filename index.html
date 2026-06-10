@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ប្រព័ន្ធបំបែកខ្នាត់វិទ្យាសាស្ត្រ - @KhlomSarbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruuy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- ប្រើ html2canvas វិញដើម្បីថតផ្ទាំងលទ្ធផលចេញជារូបថត -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            --bg-color: #e0e5ec;
+            --shadow-raised: 6px 6px 12px #a3b1c6, -6px -6px 12px #ffffff;
+            --shadow-pressed: inset 4px 4px 8px #a3b1c6, inset -4px -4px 8px #ffffff;
+        }
+        body { background-color: var(--bg-color); font-family: 'Kantumruuy Pro', sans-serif; padding: 20px; }
+        .card { background-color: var(--bg-color); border-radius: 30px; padding: 25px; box-shadow: var(--shadow-raised); }
+        .btn { padding: 15px; border-radius: 14px; border: none; background: var(--bg-color); box-shadow: var(--shadow-raised); font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn:active { box-shadow: var(--shadow-pressed); }
+        
+        /* Input & Custom Dropdown Styling */
+        .neumorphic-input { width: 100%; padding: 15px; border-radius: 14px; border: none; background: var(--bg-color); box-shadow: var(--shadow-pressed); outline: none; font-family: 'Kantumruuy Pro', sans-serif; color: #4a5568; }
+        .custom-select-btn { width: 100%; padding: 15px; border-radius: 14px; background: var(--bg-color); box-shadow: var(--shadow-raised); text-align: left; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: #4a5568; transition: 0.2s; }
+        .custom-select-btn:active { box-shadow: var(--shadow-pressed); }
+        
+        .dropdown-options { position: absolute; width: 100%; max-height: 220px; overflow-y: auto; background: var(--bg-color); border-radius: 14px; box-shadow: var(--shadow-raised); z-index: 50; margin-top: 5px; display: none; padding: 5px; }
+        .dropdown-option { padding: 12px 15px; cursor: pointer; border-radius: 10px; transition: 0.2s; color: #4a5568; }
+        .dropdown-option:hover { background: #6c5ce7; color: white; }
+
+        .tab-btn { background: var(--bg-color); box-shadow: var(--shadow-raised); transition: 0.2s; }
+        .tab-btn.active { box-shadow: var(--shadow-pressed); color: #6c5ce7; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="max-w-md mx-auto relative pb-10">
+    <div class="card">
+        <h2 class="text-center font-bold mb-2 text-xl text-gray-700">
+            <i class="fas fa-atom text-[#6c5ce7]"></i> ប្រព័ន្ធបំបែកខ្នាត់វិទ្យាសាស្ត្រ
+        </h2>
+        <p class="text-center text-xs text-gray-400 mb-6">ស្អាត • រហ័ស • ផ្ញើចេញជារូបថត</p>
+        
+        <!-- Tabs មុខវិជ្ជា -->
+        <div class="grid grid-cols-3 gap-2 mb-6">
+            <button id="tab-physics" class="tab-btn py-3 rounded-xl text-sm active" onclick="switchSubject('physics')">
+                <i class="fas fa-bolt"></i> រូបវិទ្យា
+            </button>
+            <button id="tab-chemistry" class="tab-btn py-3 rounded-xl text-sm" onclick="switchSubject('chemistry')">
+                <i class="fas fa-flask"></i> គីមីវិទ្យា
+            </button>
+            <button id="tab-biology" class="tab-btn py-3 rounded-xl text-sm" onclick="switchSubject('biology')">
+                <i class="fas fa-dna"></i> ជីវវិទ្យា
+            </button>
+        </div>
+
+        <!-- ប្រភេទខ្នាត់រង (Custom Dropdown 1) -->
+        <div class="mb-4 relative">
+            <label class="block mb-2 text-sm font-semibold text-gray-600">ប្រភេទខ្នាត់គណនា៖</label>
+            <div class="custom-select-btn" onclick="toggleDropdown('sub-category-opts')">
+                <span id="selected-sub-category">ជ្រើសរើស...</span>
+                <i class="fas fa-chevron-down text-xs text-[#6c5ce7]"></i>
+            </div>
+            <div id="sub-category-opts" class="dropdown-options"></div>
+        </div>
+
+        <!-- បញ្ចូលតម្លៃលេខ -->
+        <div class="mb-4">
+            <label class="block mb-2 text-sm font-semibold text-gray-600">តម្លៃលេខត្រូវបំបែក៖</label>
+            <input type="number" id="input-value" value="1" class="neumorphic-input" oninput="calculate()">
+        </div>
+
+        <!-- ពីខ្នាត់ -> ទៅខ្នាត់ (Custom Dropdown 2 & 3) -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="relative">
+                <label class="block mb-2 text-sm font-semibold text-gray-600">ពីខ្នាត់៖</label>
+                <div class="custom-select-btn" onclick="toggleDropdown('from-unit-opts')">
+                    <span id="selected-from-unit">...</span>
+                    <i class="fas fa-chevron-down text-xs text-[#6c5ce7]"></i>
+                </div>
+                <div id="from-unit-opts" class="dropdown-options"></div>
+            </div>
+            <div class="relative">
+                <label class="block mb-2 text-sm font-semibold text-gray-600">ទៅខ្នាត់៖</label>
+                <div class="custom-select-btn" onclick="toggleDropdown('to-unit-opts')">
+                    <span id="selected-to-unit">...</span>
+                    <i class="fas fa-chevron-down text-xs text-[#6c5ce7]"></i>
+                </div>
+                <div id="to-unit-opts" class="dropdown-options"></div>
+            </div>
+        </div>
+
+        <!-- ផ្ទាំងលទ្ធផលដែលត្រូវថតផ្ញើទៅ Telegram (Capture Area) -->
+        <div id="result-card" class="p-5 mb-6 rounded-2xl bg-white text-center shadow-inner relative overflow-hidden" style="box-shadow: var(--shadow-pressed); background-color: var(--bg-color);">
+            <!-- លម្អ Background ឲ្យកាន់តែស្អាតពេលចេញជារូបថត -->
+            <div class="absolute top-0 right-0 bg-[#6c5ce7] text-white px-4 py-1 text-[9px] rounded-bl-xl font-bold tracking-wider uppercase">Result</div>
+            
+            <p class="text-left text-[10px] uppercase font-bold tracking-wider text-[#6c5ce7]" id="photo-subject-title">រូបវិទ្យា</p>
+            <p class="text-left text-xs font-semibold text-gray-500 mb-4" id="photo-category-title">ថាមពល</p>
+            
+            <div class="my-2">
+                <span class="text-xs text-gray-400 block mb-1">តម្លៃដើម និងខ្នាត់បំលែង</span>
+                <p class="text-sm font-medium text-gray-700" id="photo-formula-display">1 J =</p>
+            </div>
+            
+            <div class="mt-4 pt-3 border-t border-gray-300/50">
+                <span class="text-xs text-gray-400 block mb-1">លទ្ធផលចុងក្រោយ</span>
+                <p class="text-2xl font-black text-[#6c5ce7] break-all" id="result-display">1</p>
+            </div>
+            <p class="text-center text-[8px] mt-4 text-gray-400 tracking-widest">SYSTEM BY @KHBLOMSARBOT</p>
+        </div>
+
+        <!-- ប៊ូតុងបញ្ជូនទិន្នន័យ -->
+        <button class="btn w-full bg-[#6c5ce7] text-white text-base tracking-wide flex items-center justify-center gap-2" onclick="captureAndSendPhoto()">
+            <i class="fas fa-camera"></i> ថតផ្ទាំងលទ្ធផល & ផ្ញើទៅ Telegram
+        </button>
+    </div>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    const BOT_TOKEN = "8357461158:AAF01hj41pgjJy3J8xET3ynBxslIXZuNxUM";
+    
+    let currentSubject = 'physics';
+    let currentSubCategory = '';
+    let currentFromUnit = '';
+    let currentToUnit = '';
+
+    // ឃ្លាំងផ្ទុកទិន្នន័យខ្នាត់វិទ្យាសាស្ត្រ
+    const scienceUnits = {
+        physics: {
+            label: "រូបវិទ្យា (PHYSICS)",
+            categories: {
+                energy: {
+                    label: "ថាមពល (Energy)",
+                    units: { J: "ស៊ូល (J)", kJ: "គីឡូស៊ូល (kJ)", cal: "កាឡូរី (cal)", kcal: "គីឡូកាឡូរី (kcal)", Wh: "វ៉ាត់-ម៉ោង (Wh)", kWh: "គីឡូវ៉ាត់-ម៉ោង (kWh)" },
+                    rates: { J: 1, kJ: 1000, cal: 4.184, kcal: 4184, Wh: 3600, kWh: 3600000 }
+                },
+                pressure: {
+                    label: "សម្ពាធ (Pressure)",
+                    units: { Pa: "ប៉ាស្កាល់ (Pa)", kPa: "គីឡូប៉ាស្កាល់ (kPa)", atm: "អាត់ម៉ូស្វ៊ែរ (atm)", bar: "បារ (bar)", mmHg: "មីលីម៉ែត្របារត (mmHg)" },
+                    rates: { Pa: 1, kPa: 1000, atm: 101325, bar: 100000, mmHg: 133.322 }
+                },
+                power: {
+                    label: "អានុភាព (Power)",
+                    units: { W: "វ៉ាត់ (W)", kW: "គីឡូវ៉ាត់ (kW)", MW: "មេហ្គាវ៉ាត់ (MW)", hp: "កម្លាំងសេះ (hp)" },
+                    rates: { W: 1, kW: 1000, MW: 1000000, hp: 745.7 }
+                }
+            }
+        },
+        chemistry: {
+            label: "គីមីវិទ្យា (CHEMISTRY)",
+            categories: {
+                volume: {
+                    label: "មាឌ (Volume)",
+                    units: { mL: "មីលីលីត្រ (mL)", L: "លីត្រ (L)", m3: "ម៉ែត្រគូប (m³)", uL: "មីក្រូលីត្រ (µL)" },
+                    rates: { mL: 0.001, L: 1, m3: 1000, uL: 0.000001 }
+                },
+                mass_chem: {
+                    label: "ម៉ាសសារធាតុ (Mass)",
+                    units: { mg: "មីលីក្រាម (mg)", g: "ក្រាម (g)", kg: "គីឡូក្រាម (kg)" },
+                    rates: { mg: 0.001, g: 1, kg: 1000 }
+                },
+                amount: {
+                    label: "បរិមាណសារធាតុ (Substance)",
+                    units: { mol: "ម៉ូល (mol)", mmol: "មីលីម៉ូល (mmol)", kmol: "គីឡូម៉ូល (kmol)" },
+                    rates: { mol: 1, mmol: 0.001, kmol: 1000 }
+                }
+            }
+        },
+        biology: {
+            label: "ជីវវិទ្យា (BIOLOGY)",
+            categories: {
+                bio_length: {
+                    label: "ប្រវែងកោសិកា/DNA",
+                    units: { mm: "មីលីម៉ែត្រ (mm)", um: "មីក្រូម៉ែត្រ (µm)", nm: "ណានូម៉ែត្រ (nm)", A: "អាងស្ត្រុម (Å)" },
+                    rates: { mm: 1000000, um: 1000, nm: 1, A: 0.1 }
+                },
+                concentration: {
+                    label: "កំហាប់សូលុយស្យុង",
+                    units: { M: "ម៉ូល/លីត្រ (M)", mM: "មីលីម៉ូល/លីត្រ (mM)", uM: "មីក្រូមូល/លីត្រ (µM)" },
+                    rates: { M: 1, mM: 0.001, uM: 0.000001 }
+                }
+            }
+        }
+    };
+
+    // បើក-បិទ Dropdown Custom
+    function toggleDropdown(id) {
+        const el = document.getElementById(id);
+        const isOpen = el.style.display === 'block';
+        closeAllDropdowns();
+        if (!isOpen) el.style.display = 'block';
+    }
+
+    function closeAllDropdowns() {
+        document.querySelectorAll('.dropdown-options').forEach(d => d.style.display = 'none');
+    }
+
+    // ចុចក្រៅបិទ Dropdown
+    window.onclick = function(event) {
+        if (!event.target.matches('.custom-select-btn') && !event.target.closest('.custom-select-btn')) {
+            closeAllDropdowns();
+        }
+    }
+
+    // ផ្លាស់ប្តូរមុខវិជ្ជា
+    function switchSubject(subj) {
+        currentSubject = subj;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${subj}`).classList.add('active');
+
+        // រៀបចំជម្រើសខ្នាត់រង Custom
+        const cats = scienceUnits[subj].categories;
+        const keys = Object.keys(cats);
+        
+        let html = "";
+        keys.forEach(k => {
+            html += `<div class="dropdown-option" onclick="selectSubCategory('${k}')">${cats[k].label}</div>`;
+        });
+        document.getElementById('sub-category-opts').innerHTML = html;
+        
+        selectSubCategory(keys[0]);
+    }
+
+    function selectSubCategory(key) {
+        currentSubCategory = key;
+        document.getElementById('selected-sub-category').innerText = scienceUnits[currentSubject].categories[key].label;
+        
+        // រៀបចំជម្រើស ពីខ្នាត់ និង ទៅខ្នាត់
+        const units = scienceUnits[currentSubject].categories[key].units;
+        const unitKeys = Object.keys(units);
+
+        let fromHtml = "", toHtml = "";
+        unitKeys.forEach(uk => {
+            fromHtml += `<div class="dropdown-option" onclick="selectUnit('from', '${uk}')">${units[uk]}</div>`;
+            toHtml += `<div class="dropdown-option" onclick="selectUnit('to', '${uk}')">${units[uk]}</div>`;
+        });
+
+        document.getElementById('from-unit-opts').innerHTML = fromHtml;
+        document.getElementById('to-unit-opts').innerHTML = toHtml;
+
+        selectUnit('from', unitKeys[0]);
+        selectUnit('to', unitKeys[1] || unitKeys[0]);
+    }
+
+    function selectUnit(type, key) {
+        const label = scienceUnits[currentSubject].categories[currentSubCategory].units[key];
+        if(type === 'from') {
+            currentFromUnit = key;
+            document.getElementById('selected-from-unit').innerText = label;
+        } else {
+            currentToUnit = key;
+            document.getElementById('selected-to-unit').innerText = label;
+        }
+        calculate();
+    }
+
+    // គណនា
+    function calculate() {
+        const val = parseFloat(document.getElementById('input-value').value) || 0;
+        if (!currentFromUnit || !currentToUnit) return;
+
+        const data = scienceUnits[currentSubject].categories[currentSubCategory];
+        const valueInBase = val * data.rates[currentFromUnit];
+        const finalResult = valueInBase / data.rates[currentToUnit];
+
+        let resultText = finalResult;
+        if (Math.abs(finalResult) < 0.0001 && finalResult !== 0) {
+            resultText = finalResult.toExponential(4);
+        } else {
+            resultText = Number(finalResult.toFixed(6));
+        }
+
+        // បោះតម្លៃទៅផ្ទាំងរូបភាពលទ្ធផល
+        document.getElementById('photo-subject-title').innerText = scienceUnits[currentSubject].label;
+        document.getElementById('photo-category-title').innerText = data.label;
+        document.getElementById('photo-formula-display').innerText = `${val} ${currentFromUnit} =`;
+        document.getElementById('result-display').innerText = `${resultText} ${currentToUnit}`;
+    }
+
+    // ចាប់ផ្តើមដំណើរការ App ដំបូង
+    switchSubject('physics');
+
+    // ថតផ្ទាំងលទ្ធផលជារូបថត រួចផ្ញើទៅ Telegram
+    async function captureAndSendPhoto() {
+        let userId = 5010333081; 
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+            userId = tg.initDataUnsafe.user.id;
+        }
+
+        Swal.fire({ title: 'កំពុងថតរូបភាព...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        const resultCard = document.getElementById('result-card');
+        
+        // ថតយកផ្ទាំងលទ្ធផលគណនាឲ្យច្បាស់កម្រិត Scale 3
+        const canvas = await html2canvas(resultCard, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: null
+        });
+
+        // បំលែងទៅជា Blob រូបភាព
+        canvas.toBlob((blob) => {
+            if(!blob) return Swal.fire('Error', 'មិនអាចបង្កើតរូបភាពបានទេ!', 'error');
+
+            Swal.fire({ title: 'កំពុងផ្ញើរូបភាពទៅ Telegram...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            const formData = new FormData();
+            formData.append('chat_id', userId);
+            formData.append('photo', blob, 'result.png');
+            formData.append('caption', `📊 លទ្ធផលគណនាថ្មីពីប្រព័ន្ធ @KhlomSarbot\n📥 មុខវិជ្ជា៖ ${scienceUnits[currentSubject].categories[currentSubCategory].label}\n🔢 តម្លៃ៖ ${document.getElementById('photo-formula-display').innerText} ${document.getElementById('result-display').innerText}`);
+
+            // ផ្លាស់ប្តូរ API ទៅជា sendPhoto វិញដើម្បីផ្ញើជារូបភាពផ្ទាល់លើ Chat
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.ok) {
+                    Swal.fire('ជោគជ័យ!', 'រូបថតលទ្ធផលត្រូវបានផ្ញើចូល Telegram រួចរាល់!', 'success');
+                } else {
+                    Swal.fire('Error', 'ផ្ញើមិនចេញ: ' + data.description, 'error');
+                }
+            })
+            .catch(err => {
+                Swal.fire('Error', 'មានបញ្ហាប្រព័ន្ធអ៊ិនធឺណិត!', 'error');
+            });
+
+        }, 'image/png');
+    }
+</script>
+</body>
+  </html>
+
